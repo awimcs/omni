@@ -3,9 +3,25 @@ const size = document.querySelector("#size");
 const themes = document.querySelector("#themes");
 const native = window.__TAURI__?.window.getCurrentWindow();
 const clips = document.querySelector("ol");
+// A textarea can remain the active element when another window takes focus.
+function syncClipFocus() {
+  clips.classList.toggle("window-focused", document.hasFocus());
+}
+window.addEventListener("focus", syncClipFocus);
+window.addEventListener("blur", syncClipFocus);
+syncClipFocus();
 const desktopPreview = !native;
 if (desktopPreview) document.body.classList.add("desktop-preview");
-const tokens = ["base", "glow", "ink", "muted", "accent", "line", "tile", "hover"];
+const tokens = ["base", "glow", "ink", "muted", "accent", "line", "tile", "hover", "selection", "inactive-selection"];
+// Pick the higher-contrast foreground using relative sRGB luminance.
+function selectionInk(hex) {
+  const [r, g, b] = hex.match(/../g).map(pair => {
+    const channel = parseInt(pair, 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > Math.sqrt(0.0525) - 0.05 ? "#000" : "#fff";
+}
+
 function applyPalette([scheme, ...colors], target = document.documentElement) {
   if (!["light", "dark"].includes(scheme) || colors.length !== tokens.length ||
       !colors.every(color => /^[\da-f]{6}([\da-f]{2})?$/i.test(color))) {
@@ -14,6 +30,9 @@ function applyPalette([scheme, ...colors], target = document.documentElement) {
   const style = target.style;
   style.colorScheme = scheme;
   tokens.forEach((token, i) => style.setProperty(`--${token}`, `#${colors[i]}`));
+  for (const token of ["selection", "inactive-selection"]) {
+    style.setProperty(`--${token}-ink`, selectionInk(colors[tokens.indexOf(token)]));
+  }
   style.setProperty("--wash", "radial-gradient(ellipse at top left, var(--glow), transparent 52%)");
 }
 
@@ -245,26 +264,26 @@ for (const button of preferences.querySelectorAll("nav button")) {
 }
 
 const approved = [
-  ["Dark", "dark", "0a1a0f", "19381e", "eff5ed", "9aac9f", "53dd48", "b3d8bc22", "142b19", "43d33916"],
-  ["Light", "light", "fafbf8", "e2f4dc", "102416", "56685b", "197b22", "163e2526", "edf4eb", "34d3391c"],
-  ["Abyss", "dark", "071524", "10394b", "e3f4ff", "90afc4", "43e4de", "a1deff24", "10293b", "43e4de19"],
-  ["Kiln", "dark", "1b1512", "492819", "fff1de", "c6a996", "ff994e", "ffc49a25", "302018", "ff994e1c"],
-  ["Iris", "dark", "161327", "37254f", "f6efff", "b4a8cf", "cc9aff", "d6c0ff26", "282040", "cc9aff1a"],
-  ["Porcelain", "light", "f6f6f2", "dce6fc", "16223e", "525f76", "2454c5", "264b8529", "e6ecf9", "2454c513"],
-  ["Carbon", "dark", "101112", "303235", "f5f5f2", "afb0af", "e1fc54", "e2e4e620", "212326", "e1fc5415"],
-  ["Cherry", "dark", "200e19", "51172d", "ffedf1", "d0a3af", "ff6686", "ffabc628", "381827", "ff66861c"],
-  ["Jade", "dark", "071b18", "114535", "e6fff4", "95b9af", "61f5b5", "a1efd425", "12332c", "61f5b518"],
-  ["Volt", "dark", "0b0d21", "202667", "f0f1ff", "a4aedc", "819aff", "b2beff27", "191e44", "819aff20"],
-  ["Graphite", "dark", "080808", "242424", "ededed", "a3a3a3", "ffffff", "ffffff21", "191919", "ffffff12"],
-  ["Ember", "dark", "140f10", "421b18", "ffefec", "bfa39f", "ff624d", "ffc0ae24", "2c1919", "ff624d1c"],
-  ["Pulse", "dark", "110c20", "401449", "fceeff", "bca2ce", "fa73ef", "ecbcff26", "281635", "fa73ef1c"],
-  ["Alloy", "dark", "111315", "323536", "f7f2ec", "bcb4ae", "ffb792", "f6e3d924", "242627", "ffb79219"],
-  ["Onyx", "dark", "09090b", "2d0d19", "f8f2f5", "baabb3", "ff3268", "f9bcd023", "1e151b", "ff32681c"],
-  ["Laser", "dark", "090910", "241647", "f5f1ff", "afa8c7", "996bff", "c7baff26", "1b162d", "996bff20"],
-  ["Blueprint", "dark", "183e94", "2353ab", "f2f8ff", "bfd9ff", "fff5c5", "bbdbff55", "102e70", "ffffff18"],
-  ["E-Ink", "light", "deded7", "f3f2ea", "212422", "525650", "141714", "25282349", "f7f6f0", "15181512"],
-  ["Lagoon", "dark", "114343", "235953", "fff5df", "bbdacf", "ffbba4", "e7e8bb38", "153235", "ffd5ab21"],
-  ["Bakelite", "light", "efaa7f", "ffda98", "331d36", "603744", "541c48", "57253e47", "ffd6ad", "611a3a18"]
+  ["Dark", "dark", "0a1a0f", "19381e", "eff5ed", "9aac9f", "53dd48", "b3d8bc22", "142b19", "43d33916", "62dd76", "335d40"],
+  ["Light", "light", "fafbf8", "e2f4dc", "102416", "56685b", "197b22", "163e2526", "edf4eb", "34d3391c", "22803d", "b8dfbd"],
+  ["Abyss", "dark", "071524", "10394b", "e3f4ff", "90afc4", "43e4de", "a1deff24", "10293b", "43e4de19", "42dbd8", "315969"],
+  ["Kiln", "dark", "1b1512", "492819", "fff1de", "c6a996", "ff994e", "ffc49a25", "302018", "ff994e1c", "ff994e", "71452e"],
+  ["Iris", "dark", "161327", "37254f", "f6efff", "b4a8cf", "cc9aff", "d6c0ff26", "282040", "cc9aff1a", "bd86fa", "604879"],
+  ["Porcelain", "light", "f6f6f2", "dce6fc", "16223e", "525f76", "2454c5", "264b8529", "e6ecf9", "2454c513", "315cca", "bdcff4"],
+  ["Carbon", "dark", "101112", "303235", "f5f5f2", "afb0af", "e1fc54", "e2e4e620", "212326", "e1fc5415", "d3ed55", "53583b"],
+  ["Cherry", "dark", "200e19", "51172d", "ffedf1", "d0a3af", "ff6686", "ffabc628", "381827", "ff66861c", "ff7899", "76354e"],
+  ["Jade", "dark", "071b18", "114535", "e6fff4", "95b9af", "61f5b5", "a1efd425", "12332c", "61f5b518", "52e6aa", "285f50"],
+  ["Volt", "dark", "0b0d21", "202667", "f0f1ff", "a4aedc", "819aff", "b2beff27", "191e44", "819aff20", "91a8ff", "414c81"],
+  ["Graphite", "dark", "080808", "242424", "ededed", "a3a3a3", "ffffff", "ffffff21", "191919", "ffffff12", "ededed", "505050"],
+  ["Ember", "dark", "140f10", "421b18", "ffefec", "bfa39f", "ff624d", "ffc0ae24", "2c1919", "ff624d1c", "ff7965", "713b35"],
+  ["Pulse", "dark", "110c20", "401449", "fceeff", "bca2ce", "fa73ef", "ecbcff26", "281635", "fa73ef1c", "ef83ea", "673b70"],
+  ["Alloy", "dark", "111315", "323536", "f7f2ec", "bcb4ae", "ffb792", "f6e3d924", "242627", "ffb79219", "ffb792", "665047"],
+  ["Onyx", "dark", "09090b", "2d0d19", "f8f2f5", "baabb3", "ff3268", "f9bcd023", "1e151b", "ff32681c", "ff507c", "69263e"],
+  ["Laser", "dark", "090910", "241647", "f5f1ff", "afa8c7", "996bff", "c7baff26", "1b162d", "996bff20", "a881ff", "503b7c"],
+  ["Blueprint", "dark", "183e94", "2353ab", "f2f8ff", "bfd9ff", "fff5c5", "bbdbff55", "102e70", "ffffff18", "fff0a8", "5576af"],
+  ["E-Ink", "light", "deded7", "f3f2ea", "212422", "525650", "141714", "25282349", "f7f6f0", "15181512", "262924", "afb2aa"],
+  ["Lagoon", "dark", "114343", "235953", "fff5df", "bbdacf", "ffbba4", "e7e8bb38", "153235", "ffd5ab21", "ffbba4", "526e68"],
+  ["Bakelite", "light", "efaa7f", "ffda98", "331d36", "603744", "541c48", "57253e47", "ffd6ad", "611a3a18", "652353", "d38275"]
 ];
 {
   const saved = localStorage.getItem("omni.theme");

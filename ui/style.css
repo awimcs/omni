@@ -383,6 +383,11 @@ input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .color-row input[type=range] { grid-column: 2 / 4; }
 #theme-example { grid-column: 1; }
 #theme-example main { margin-top: 12px; max-width: 100%; }
+#theme-example li :is(span, code) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 #theme-example li:nth-child(3) { background: var(--hover); }
 @container (max-width: 690px) {
   #appearance-layout.editing { grid-template-columns: minmax(0, 1fr); }
@@ -462,6 +467,14 @@ li :is(input, textarea) {
   color: inherit;
   font: inherit;
   caret-color: var(--accent);
+}
+li textarea::selection, #theme-example .inactive-selection {
+  background-color: var(--inactive-selection);
+  color: var(--inactive-selection-ink);
+}
+.window-focused li textarea:focus::selection, #theme-example .selection {
+  background-color: var(--selection);
+  color: var(--selection-ink);
 }
 li textarea { resize: none; overflow: hidden; line-height: 20px; min-height: 0; }
 li :is(input, textarea):not(:focus) { text-overflow: ellipsis; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Clipboard text selections now match all 20 themes, with a softer highlight when focus moves away.
+- Adjust Selection and Inactive selection separately in Settings → Appearance. The preview shows both highlights together, and selected text switches between black and white for contrast.
+- Existing custom colors are preserved.
+
 ## 0.1.0
 
 Initial portable release for Windows x64.

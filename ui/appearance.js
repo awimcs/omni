@@ -4,7 +4,7 @@
   const reset = document.querySelector("#reset-colors");
   const error = document.querySelector("#color-error");
   const example = document.querySelector("#theme-example");
-  const labels = ["Background", "Glow", "Text", "Muted text", "Accent", "Dividers", "Buttons", "Hover"];
+  const labels = ["Background", "Glow", "Text", "Muted text", "Accent", "Dividers", "Buttons", "Hover", "Selection", "Inactive selection"];
 
   // Only clone static markup. Never mirror the clipboard, saved actions or drafts.
   const sample = preview.cloneNode(false);
@@ -17,14 +17,20 @@
   content.className = "content";
   const list = document.createElement("ol");
   list.append(document.querySelector("#sample-clips").content.cloneNode(true));
-  for (const text of list.querySelectorAll("span, code")) {
-    const field = document.createElement("textarea");
-    field.classList.toggle("code", text.matches("code"));
-    field.rows = 1;
-    field.wrap = "off";
-    field.value = text.textContent;
-    text.replaceWith(field);
+  const samples = list.querySelectorAll("span, code");
+  for (const text of samples) {
+    text.classList.toggle("code", text.matches("code"));
   }
+  // Two simultaneous selections are illustrative, so leave real focus alone.
+  function highlight(text, start, end, state) {
+    const mark = document.createElement("mark");
+    mark.className = state;
+    const value = text.textContent;
+    mark.textContent = value.slice(start, end);
+    text.replaceChildren(value.slice(0, start), mark, value.slice(end));
+  }
+  highlight(samples[0], 0, 11, "selection");
+  highlight(samples[1], 8, 16, "inactive-selection");
   const shortcuts = document.createElement("section");
   for (const tile of Array.from(document.querySelector("#icon-library").content.children).slice(0, 4)) {
     const button = tile.cloneNode(true);
@@ -47,9 +53,9 @@
     let colors = defaults.slice();
     try {
       const saved = JSON.parse(localStorage.getItem(key));
-      if (Array.isArray(saved) && saved.length === defaults.length &&
+      if (Array.isArray(saved) && (saved.length === 8 || saved.length === defaults.length) &&
           saved.every((value, i) => typeof value === "string" &&
-            value.length === defaults[i].length && /^[a-f0-9]+$/i.test(value))) colors = saved;
+            value.length === defaults[i].length && /^[a-f0-9]+$/i.test(value))) colors = saved.concat(defaults.slice(saved.length));
     } catch {
       error.textContent = "Could not load saved colors.";
     }
