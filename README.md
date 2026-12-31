@@ -9,7 +9,6 @@ Download the latest ZIP from [Releases](https://github.com/awimcs/omni/releases)
 ## Features
 
 - Clipboard history for text and images
-- 20 themes with separate Selection and Inactive selection colors in Settings → Appearance. Preview both highlights as you edit them.
 - Customizable shortcut buttons
 - Text snippets
 - Task forwarding (currently supports Vikunja)
